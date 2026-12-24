@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>equalport: see what an upgrade changes in your Soroban contract</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="A free, open source command. Give it the old and new version of a Soroban contract, and it shows a short sequence of calls where they behave differently.">
+<meta property="og:title" content="equalport: see what an upgrade changes in your Soroban contract">
+<meta property="og:description" content="A free, open source command. Give it the old and new version of a Soroban contract, and it shows a short sequence of calls where they behave differently.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head"><div>
+<a class="brand" href="index.html">equalport</a>
+<nav aria-label="Main"><a href="index.html#found">What it found</a><a href="index.html#start">Start</a><a href="guide.html">Guide</a><a href="https://github.com/equalport/equalport">Code</a></nav>
+</div></header>
+<main id="main">
+<section class="band blue hero"><div class="in">
+<div class="stack">
+<h1>See what an upgrade changes, before you upgrade</h1>
+<p class="lead">Give equalport the old and the new version of your Soroban contract. If they behave differently, you get a short list of calls that shows where.</p>
+<p class="actions"><a class="button" href="#start">Try the demo</a><a class="button line" href="https://github.com/equalport/equalport">View the code</a></p>
+</div>
+<div id="demo" class="run">
+<div class="tabs" role="tablist" aria-label="Examples">
+<button type="button" role="tab" id="tab-crash" aria-controls="crash">Old data breaks</button>
+<button type="button" role="tab" id="tab-paid" aria-controls="paid">Paid time disappears</button>
+<button type="button" role="tab" id="tab-early" aria-controls="early">A refund comes too early</button>
+<button type="button" role="tab" id="tab-fixed" aria-controls="fixed">Nothing changes</button>
+</div>
+<div class="run" id="crash" role="tabpanel" aria-labelledby="tab-crash">
+<p class="side high"><span>Not upgraded</span><span>Upgraded</span></p>
+<ol class="bars" style="--n:3">
+<li style="--i:0"><b>Accepted<small>17 stored</small></b><p>1. Carol deposits 17</p><b>Accepted<small>17 stored</small></b></li>
+<li style="--i:1"><b>Stays old<small>Same stored data</small></b><p>2. The new version goes live</p><b>Upgraded<small>Same stored data</small></b></li>
+<li style="--i:2" class="split"><b>17<small>Reads what is stored</small></b><p>3. Carol looks up her balance</p><b>Crash<small>Can't read the old record</small></b></li>
+</ol>
+<p class="side low">Upgraded</p>
+<div class="verdict"><p>The new version added a field to a stored record. This is the built-in demo, a small contract with a mistake I put in on purpose.</p><button class="replay" type="button">Replay the steps</button></div>
+</div>
+<div class="run" id="paid" role="tabpanel" aria-labelledby="tab-paid">
+<p class="side high"><span>Not upgraded</span><span>Upgraded</span></p>
+<ol class="bars" style="--n:3">
+<li style="--i:0"><b>Accepted<small>Runs until second 65</small></b><p>1. Dave pays for one period</p><b>Accepted<small>Runs until second 65</small></b></li>
+<li style="--i:1"><b>Stays old<small>Same stored data</small></b><p>2. The new version goes live</p><b>Upgraded<small>Same stored data</small></b></li>
+<li style="--i:2" class="split"><b>785<small>Added to what was left</small></b><p>3. Dave pays for twelve more</p><b>730<small>Counted from now</small></b></li>
+</ol>
+<p class="side low">Upgraded</p>
+<div class="verdict"><p>Nothing crashes, but Dave loses 55 seconds he paid for. A planted mistake in a test contract. Times are shortened: the tool prints 1800000785 and 1800000730.</p><button class="replay" type="button">Replay the steps</button></div>
+</div>
+<div class="run" id="early" role="tabpanel" aria-labelledby="tab-early">
+<p class="side high"><span>Not upgraded</span><span>Upgraded</span></p>
+<ol class="bars" style="--n:4">
+<li style="--i:0"><b>Stays old<small>Same stored data</small></b><p>1. The new version goes live</p><b>Upgraded<small>Same stored data</small></b></li>
+<li style="--i:1"><b>Accepted<small>9 locked</small></b><p>2. Bob locks 9 tokens for Dave until a deadline</p><b>Accepted<small>9 locked</small></b></li>
+<li style="--i:2"><b>At the deadline<small>Same second</small></b><p>3. The clock reaches the deadline</p><b>At the deadline<small>Same second</small></b></li>
+<li style="--i:3" class="split"><b>Refused<small>Too early</small></b><p>4. Someone asks for the refund</p><b>Accepted<small>Bob has his 9 back</small></b></li>
+</ol>
+<p class="side low">Upgraded</p>
+<div class="verdict"><p>One character changed, from &lt;= to &lt;. A planted mistake in a test contract.</p><button class="replay" type="button">Replay the steps</button></div>
+</div>
+<div class="run" id="fixed" role="tabpanel" aria-labelledby="tab-fixed">
+<p class="side high"><span>Not upgraded</span><span>Upgraded</span></p>
+<ol class="bars" style="--n:4">
+<li style="--i:0"><b>Accepted<small>17 stored</small></b><p>1. Carol deposits 17</p><b>Accepted<small>17 stored</small></b></li>
+<li style="--i:1"><b>Stays old<small>Same stored data</small></b><p>2. The new version goes live</p><b>Upgraded<small>Same stored data</small></b></li>
+<li style="--i:2"><b>17<small>Reads what is stored</small></b><p>3. Carol looks up her balance</p><b>17<small>Reads what is stored</small></b></li>
+<li style="--i:3"><b>Accepted<small>12 left</small></b><p>4. Carol withdraws 5</p><b>Accepted<small>12 left</small></b></li>
+</ol>
+<p class="side low">Upgraded</p>
+<div class="verdict"><p>The demo without the mistake. The new field has a place of its own, so old records stay readable.</p><button class="replay" type="button">Replay the steps</button></div>
+</div>
+</div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Your tests start empty. Your live contract doesn't.</h2>
+<ol class="steps">
+<li><h3>Fill it</h3><p>Random calls build up a history on the old version. It reads the functions from your contract, so there is nothing to script.</p></li>
+<li><h3>Upgrade it</h3><p>One copy gets the new version, with all the old data still in it. The other copy stays as it was.</p></li>
+<li><h3>Go on with both</h3><p>Both get the same calls. It compares results, errors, events, balances and who has to sign.</p></li>
+<li><h3>Cut it down</h3><p>If they differ, it throws out every call it can do without. What's left is a short example.</p></li>
+</ol>
+</div></section>
+
+<section class="band black" id="found"><div class="in">
+<div class="cols">
+<div class="stack">
+<h2>After one upgrade, a token's total supply read</h2>
+<p class="figure">0</p>
+</div>
+<div class="stack">
+<p class="lead">I ran equalport on OpenZeppelin's own example contracts, unchanged, without telling it where to look. It came back with two real upgrade mistakes.</p>
+<ul class="lines">
+<li><b>Capped token, v0.7.3 to v0.8.0.</b> Total supply reads 0, so more can be minted than the cap allows. <a href="https://github.com/OpenZeppelin/stellar-contracts/issues/889">Issue 889</a></li>
+<li><b>Voting token, v0.8.0 to v0.9.0-rc.1.</b> Votes can't be read, and mint, burn, transfer and delegate fail. <a href="https://github.com/OpenZeppelin/stellar-contracts/pull/1049">Pull request 1049</a></li>
+</ul>
+<p class="small">OpenZeppelin already knew about both and has written migrations for them, so these are not new finds.</p>
+</div></div>
+</div></section>
+
+<section class="band panel"><div class="in cols">
+<div class="stack">
+<h2>It missed two of eleven</h2>
+<p>For a blind trial, an AI that did not know how equalport works wrote six contracts, such as an auction and a loan. Eleven of its upgrades had a real mistake, and equalport found nine.</p>
+<p>The six good upgrades gave no false alarm, though one of them could not be compared without help. I have since improved it on the two it missed.</p>
+<p>Then I tried 34 upgrades that really happened on the main network, all from one week in December 2026. It could compare 33 of them, and 808 of the 1098 functions in those. I haven't asked the teams whether they meant what it reported.</p>
+<p class="small">The trial was one run on contracts made for it. Don't read it as a success rate for yours.</p>
+</div>
+<div class="dots" role="img" aria-label="Eleven upgrades with a mistake: nine found, two missed"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="late"></i><i class="late"></i></div>
+</div></section>
+
+<section class="band" id="start"><div class="in">
+<h2>Try the demo first</h2>
+<div class="cols">
+<div class="stack">
+<p>It's a single program, ready to run. You don't need Rust.</p>
+<h3>Linux or Mac</h3>
+<pre class="term" tabindex="0"><code>curl -fLO https://github.com/equalport/equalport/releases/latest/download/equalport-$(uname -m | sed s/arm64/aarch64/)-$(uname -s | sed 's/Linux/unknown-linux-gnu/;s/Darwin/apple-darwin/').tar.gz
+tar -xzf equalport-*.tar.gz equalport
+./equalport demo</code></pre>
+<h3>Windows, in PowerShell</h3>
+<pre class="term" tabindex="0"><code>curl.exe -fLO https://github.com/equalport/equalport/releases/latest/download/equalport-x86_64-pc-windows-msvc.zip
+Expand-Archive equalport-x86_64-pc-windows-msvc.zip equalport
+.\equalport\equalport.exe demo</code></pre>
+<p class="small">Linux needs glibc 2.35, so Ubuntu 22.04, Debian 12 or newer. The programs aren't signed by Apple or Microsoft, so your computer may refuse a copy you download with a browser. The <a href="https://github.com/equalport/equalport/releases">release page</a> has checksums. You can also <a href="https://github.com/equalport/equalport#install">build it with Rust</a>.</p>
+</div>
+<div class="stack">
+<pre class="term" tabindex="0"><code>$ equalport demo
+
+3 differences found, 4 of 4 functions compared
+
+1) upgrade: different balance  (seed 6)
+  1. deposit(carol, 17)  ok
+  2. ---- upgrade in place ----
+  Then:
+     balance(carol)
+       old: 17
+       new: refused: a crash</code></pre>
+<p class="small">The start of the real output.</p>
+<h3>Then your own contract</h3>
+<pre class="term" tabindex="0"><code>equalport old.wasm new.wasm</code></pre>
+<p>Put the program on your <code>PATH</code> first. Build the version that is live now, keep that file, and build the new one. A run takes between a second and a minute on a computer with 4 cores, and up to three minutes for a very large contract. The first line says how many functions were compared.</p>
+</div></div>
+<ul class="lines three">
+<li><h3>Did you mean that change?</h3><p>Put its title in a file and pass <code>--expect</code>. You still hear about everything else.</p></li>
+<li><h3>Does your upgrade migrate data?</h3><p>Pass <code>--after</code> with your migration call. It runs right after the upgrade.</p></li>
+<li><h3>Want it on every pull request?</h3><p>Use the <a href="https://github.com/equalport/equalport#on-every-pull-request">GitHub Action</a>. It puts the report in the run summary, and the check fails when there is a difference you did not expect.</p></li>
+</ul>
+</div></section>
+
+<section class="band panel"><div class="in">
+<h2>No difference found doesn't mean safe</h2>
+<div class="cols">
+<div class="stack"><h3>What it does not do</h3>
+<ul class="lines"><li>Read the data of your live contract. The history is made up</li><li>Know other contracts that yours depends on, such as a price feed</li><li>Check who should be allowed to sign. It only sees if that changed</li><li>Run functions that you added or removed. It reports them</li><li>Compare everything in a complex contract. On one lending pool it covered 14 of 26 functions, and the report says so</li><li>Replace an audit</li></ul></div>
+<div class="stack"><h3>Use these next to it</h3>
+<ul class="lines"><li><a href="https://github.com/Caneryy/prova">Prova</a> tries an upgrade on the data and recent calls of a live contract</li><li><a href="https://github.com/keldxd/soroban-rehearse">soroban-rehearse</a> replays real calls from the network on both versions</li><li><a href="https://github.com/ShippedLabs/soroban-upgrade-safeguard">soroban-upgrade-safeguard</a> compares interfaces and storage types without running the contract</li><li><a href="https://github.com/CoinFabrik/scout-audit">Scout</a> scans your source code for known mistakes</li><li><a href="https://developers.stellar.org/docs/build/guides/testing/differential-tests">Stellar's guide</a> shows how to write such a comparison yourself</li></ul></div>
+</div>
+</div></section>
+
+<section class="band blue"><div class="in cols">
+<h2>Six ways an upgrade goes wrong</h2>
+<div class="stack">
+<p class="lead">Six mistakes, with an example and a way to avoid each. Also whether equalport can see it, because it can't see all of them.</p>
+<p class="actions"><a class="button" href="guide.html">Read the guide</a></p>
+</div>
+</div></section>
+
+<section class="band"><div class="in cols">
+<div class="stack">
+<h2>Free and open source</h2>
+<p>The licence is Apache 2.0. You can use it, change it and share it.</p>
+</div>
+<div class="stack">
+<p>I make equalport on my own, with AI assistance. No independent developer has reviewed or audited it yet. The tests and the planted mistakes are in the repository, so you can check my claims yourself.</p>
+<p>If it misses something or reports nonsense, <a href="https://github.com/equalport/equalport/issues">open an issue</a>. A contract that shows the problem helps most. Please only send code that is already public.</p>
+</div>
+</div></section>
+</main>
+<footer class="site-foot"><div>
+<p>equalport is a free, open source project of one person in Belgium.<br><a href="mailto:hello@equalport.com">hello@equalport.com</a><br><a href="privacy.html">Privacy</a></p>
+<p>Stellar is a trademark of the Stellar Development Foundation. All rights reserved. This is an independent project, not affiliated with, sponsored or endorsed by the Stellar Development Foundation or OpenZeppelin.</p>
+</div></footer>
+<script src="run.js"></script>
+</body>
+</html>

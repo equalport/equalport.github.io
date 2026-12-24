@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Six ways a Soroban upgrade goes wrong | equalport</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Six mistakes that break a Soroban contract after an upgrade, with an example of each, how to avoid it, and whether equalport can see it.">
+<meta property="og:title" content="Six ways a Soroban upgrade goes wrong | equalport">
+<meta property="og:description" content="Six mistakes that break a Soroban contract after an upgrade, with an example of each, how to avoid it, and whether equalport can see it.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head"><div>
+<a class="brand" href="index.html">equalport</a>
+<nav aria-label="Main"><a href="index.html#found">What it found</a><a href="index.html#start">Start</a><a href="guide.html">Guide</a><a href="https://github.com/equalport/equalport">Code</a></nav>
+</div></header>
+<main id="main">
+<article class="doc">
+<h1>Six ways a Soroban upgrade goes wrong</h1>
+<p class="lead">An upgrade swaps the code and keeps the data. The new code has to live with everything the old code stored. Most of these mistakes come from forgetting that.</p>
+
+<h2>1. A stored record gets a new field</h2>
+<p>Version 1 stored an amount and a date. Version 2 also expects rewards. Records from version 1 don't have that field, so reading them fails, and every function that needs them fails too.</p>
+<pre tabindex="0"><code>pub struct Position {
+    amount: i128,
+    since: u64,
+    rewards: i128,   // new, and missing in every old record
+}</code></pre>
+<dl><dt>Avoid it</dt><dd>Give the new value a storage key of its own. With soroban-sdk 28 or newer you can also make the field an <code>Option</code>: in a struct with named fields, a missing one then reads as <code>None</code>. If you change the layout more often, store a version number next to the data.</dd>
+<dt>equalport</dt><dd>Yes. This is the built-in demo.</dd></dl>
+<p class="small">Source: <a href="https://developers.stellar.org/docs/build/guides/storage/migrate-contract-storage">Stellar docs, migrate contract storage</a></p>
+
+<h2>2. Data moves, and nobody brings the old data along</h2>
+<p>The new version looks in a new place and finds nothing. That often isn't an error. It just reads as zero. In OpenZeppelin's token library the total supply moved from one kind of storage to another, and an upgraded token reported a supply of 0.</p>
+<dl><dt>Avoid it</dt><dd>Write a migration that copies the old value and removes the old entry. Test it on a contract that already has data.</dd>
+<dt>equalport</dt><dd>Yes, if functions that both versions have depend on the data. It reported this one.</dd></dl>
+<p class="small">Source: <a href="https://github.com/OpenZeppelin/stellar-contracts/issues/889">OpenZeppelin issue 889</a></p>
+
+<h2>3. Calls arrive before the migration is done</h2>
+<p>The new code runs from the next call after the upgrade. If you call <code>migrate</code> inside <code>upgrade</code>, the old version of <code>migrate</code> runs. If you migrate in a later transaction, other people's calls can come in between.</p>
+<dl><dt>Avoid it</dt><dd>Use a small separate contract that calls <code>upgrade</code> and then <code>migrate</code> in one transaction.</dd>
+<dt>equalport</dt><dd>Partly. Without <code>--after</code> it shows what happens before the migration, and with it what happens after.</dd></dl>
+<p class="small">Source: <a href="https://developers.stellar.org/docs/build/guides/conventions/upgrading-contracts">Stellar docs, upgrading contracts</a></p>
+
+<h2>4. The constructor doesn't run again</h2>
+<p>The new constructor stores a fee or a second admin. On an upgraded contract that code never runs, so the value isn't there.</p>
+<dl><dt>Avoid it</dt><dd>Set new values in a function that you call once after the upgrade, and protect that function. A normal test won't show this, because a fresh contract does run the constructor.</dd>
+<dt>equalport</dt><dd>Yes, if functions that both versions have need the value.</dd></dl>
+<p class="small">Source: <a href="https://developers.stellar.org/docs/build/guides/conventions/upgrading-contracts">Stellar docs, upgrading contracts</a></p>
+
+<h2>5. Stored numbers get a new meaning</h2>
+<p>A status is stored as a number. Someone adds a new status in the middle of the list, and everything after it moves up one.</p>
+<pre tabindex="0"><code>// version 1
+Active = 0, Frozen = 1, Retired = 2
+// version 2
+Active = 0, UnderReview = 1, Frozen = 2, Retired = 3</code></pre>
+<p>Everything that was frozen before the upgrade is now under review. Nothing crashes.</p>
+<dl><dt>Avoid it</dt><dd>Never reuse or move a stored number. Add new ones at the end.</dd>
+<dt>equalport</dt><dd>Yes, when the new meaning changes what a call does. It found this one in a test contract.</dd></dl>
+
+<h2>6. A small edit moves a limit</h2>
+<p>This has nothing to do with stored data. While tidying up, <code>&lt;=</code> becomes <code>&lt;</code>, and a refund opens one second early.</p>
+<dl><dt>Avoid it</dt><dd>Test exactly on a limit, just before it and just after it.</dd>
+<dt>equalport</dt><dd>Often. It tries values around the limits it can see in the calls and in what the contract shows. A limit that is visible nowhere is found only by luck.</dd></dl>
+
+<h2>One that equalport can't see</h2>
+<p>A new <code>migrate</code> function that anyone may call. The new version is live, so a stranger can call it before you do. Ask for the admin's signature in <code>migrate</code>, just as in <code>upgrade</code>, and make sure it can't run twice. equalport lists new functions, but it does not run them on its own.</p>
+<p class="small">Source: <a href="https://developers.stellar.org/docs/build/guides/conventions/upgrading-contracts">Stellar docs, upgrading contracts</a></p>
+
+<h2>Before you upgrade</h2>
+<ul>
+<li>Keep the exact file that is live now.</li>
+<li>Compare it with the new one: <code>equalport old.wasm new.wasm</code></li>
+<li>For each difference, decide if you meant it. Write down the ones you did.</li>
+<li>Try the upgrade and the migration on the test network, on a contract with data in it.</li>
+<li>If the contract holds real value, have someone independent review the upgrade.</li>
+</ul>
+<p><a href="index.html#start">Try equalport</a></p>
+<p class="small">Checked on 24 December 2026, with equalport 0.1.1.</p>
+</article>
+</main>
+<footer class="site-foot"><div>
+<p>equalport is a free, open source project of one person in Belgium.<br><a href="mailto:hello@equalport.com">hello@equalport.com</a><br><a href="privacy.html">Privacy</a></p>
+<p>Stellar is a trademark of the Stellar Development Foundation. All rights reserved. This is an independent project, not affiliated with, sponsored or endorsed by the Stellar Development Foundation or OpenZeppelin.</p>
+</div></footer>
+</body>
+</html>
